@@ -1,14 +1,7 @@
 pipeline {
-  agent {
-    docker {
-      image 'docker:24.0.5'          // docker CLI image
-      args  '--entrypoint=""'       // use shell
-    }
-  }
+  agent any
 
   environment {
-    // point docker client to host Docker daemon (Docker Desktop exposes host.docker.internal)
-    DOCKER_HOST = "tcp://host.docker.internal:2375"
     IMAGE_NAME = "bluewave-svc:1"
     CONTAINER_NAME = "bluewave-svc"
     PORT = "12016"
@@ -40,9 +33,7 @@ pipeline {
     stage('Build image') {
       steps {
         echo "Building Docker image ${IMAGE_NAME}..."
-        sh '''
-          docker build -t "${IMAGE_NAME}" .
-        '''
+        sh 'docker build -t "${IMAGE_NAME}" .'
       }
     }
 
@@ -72,7 +63,7 @@ pipeline {
 
     stage('Smoke test') {
       steps {
-        echo "Checking service health (curl to localhost:${PORT})..."
+        echo "Checking service health (curl to host.docker.internal:${PORT})..."
         sh '''
           if curl --fail --max-time 5 http://host.docker.internal:${PORT}/ >/dev/null 2>&1; then
             echo "Service responded on host.docker.internal:${PORT}"
